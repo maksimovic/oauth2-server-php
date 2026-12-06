@@ -3,7 +3,6 @@ FROM php:${PHP_VERSION}-cli-alpine
 
 ARG PHP_VERSION
 ARG MONGODB_VERSION=2.5.10
-ARG REDIS_VERSION=6.3.0
 ARG COUCHBASE_VERSION=4.6.0
 # couchbase 4.6 needs PHP 8.2
 ARG COUCHBASE_VERSION_PHP81=4.5.0
@@ -28,8 +27,8 @@ RUN apk add --no-cache --virtual .build-deps \
         && php /tmp/install-pear-nozlib.phar; \
     fi \
     && if [ "$PHP_VERSION" = "8.1" ]; then COUCHBASE_VERSION=$COUCHBASE_VERSION_PHP81; fi \
-    && pecl install mongodb-$MONGODB_VERSION redis-$REDIS_VERSION couchbase-$COUCHBASE_VERSION \
-    && docker-php-ext-enable mongodb redis couchbase \
+    && pecl install mongodb-$MONGODB_VERSION couchbase-$COUCHBASE_VERSION \
+    && docker-php-ext-enable mongodb couchbase \
     && runDeps="$( \
         scanelf --needed --nobanner --format '%n#p' --recursive /usr/local/lib/php/extensions \
         | tr ',' '\n' | sort -u \
