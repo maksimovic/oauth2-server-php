@@ -14,6 +14,7 @@ RUN apk add --no-cache --virtual .build-deps \
         openssl-dev \
         zlib-dev \
         libpq-dev \
+        oniguruma-dev \
     && apk add --no-cache \
         git \
         unzip \
@@ -22,6 +23,9 @@ RUN apk add --no-cache --virtual .build-deps \
     && docker-php-ext-install -j$(nproc) \
         pdo_mysql \
         pdo_pgsql \
+    && if ! php -m | grep -q '^mbstring$'; then \
+        docker-php-ext-install -j$(nproc) mbstring; \
+    fi \
     && if ! command -v pecl > /dev/null; then \
         wget -q -O /tmp/install-pear-nozlib.phar https://pear.php.net/install-pear-nozlib.phar \
         && php /tmp/install-pear-nozlib.phar; \
@@ -45,7 +49,8 @@ RUN apk add --no-cache --virtual .build-deps \
     && apk del .build-deps \
     && rm -rf /tmp/* /var/cache/apk/* \
     && if [ -n "$COUCHBASE_VERSION" ]; then php -m | grep -q couchbase; fi \
-    && php -m | grep -q mongodb
+    && php -m | grep -q mongodb \
+    && php -m | grep -q mbstring
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
