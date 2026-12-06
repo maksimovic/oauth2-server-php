@@ -55,7 +55,8 @@ jobs:
       - name: Install composer dependencies
         run: |
           composer install --no-interaction
-          composer require mongodb/mongodb:'^1.20 || ^2.0' couchbase/couchbase:'~4.4.0' --no-interaction
+          composer require mongodb/mongodb:'^1.20 || ^2.0' --no-interaction
+          if php -m | grep -q couchbase; then composer require couchbase/couchbase:'~4.4.0' --no-interaction; fi
       - name: Setup Couchbase
         run: |
           echo "Waiting for Couchbase..."

@@ -4,7 +4,7 @@ FROM php:${PHP_VERSION}-cli-alpine
 ARG PHP_VERSION
 ARG MONGODB_VERSION=2.5.10
 ARG COUCHBASE_VERSION=4.6.0
-# couchbase 4.6 needs PHP 8.2
+# couchbase 4.6 needs PHP 8.2, and no couchbase release compiles on PHP 8.6 yet
 ARG COUCHBASE_VERSION_PHP81=4.5.0
 
 RUN apk add --no-cache --virtual .build-deps \
@@ -26,9 +26,16 @@ RUN apk add --no-cache --virtual .build-deps \
         wget -q -O /tmp/install-pear-nozlib.phar https://pear.php.net/install-pear-nozlib.phar \
         && php /tmp/install-pear-nozlib.phar; \
     fi \
-    && if [ "$PHP_VERSION" = "8.1" ]; then COUCHBASE_VERSION=$COUCHBASE_VERSION_PHP81; fi \
-    && pecl install mongodb-$MONGODB_VERSION couchbase-$COUCHBASE_VERSION \
-    && docker-php-ext-enable mongodb couchbase \
+    && case "$PHP_VERSION" in \
+        8.1) COUCHBASE_VERSION=$COUCHBASE_VERSION_PHP81 ;; \
+        8.6) COUCHBASE_VERSION= ;; \
+    esac \
+    && pecl install mongodb-$MONGODB_VERSION \
+    && docker-php-ext-enable mongodb \
+    && if [ -n "$COUCHBASE_VERSION" ]; then \
+        pecl install couchbase-$COUCHBASE_VERSION \
+        && docker-php-ext-enable couchbase; \
+    fi \
     && runDeps="$( \
         scanelf --needed --nobanner --format '%n#p' --recursive /usr/local/lib/php/extensions \
         | tr ',' '\n' | sort -u \
@@ -37,7 +44,7 @@ RUN apk add --no-cache --virtual .build-deps \
     && apk add --no-cache $runDeps \
     && apk del .build-deps \
     && rm -rf /tmp/* /var/cache/apk/* \
-    && php -m | grep -q couchbase \
+    && if [ -n "$COUCHBASE_VERSION" ]; then php -m | grep -q couchbase; fi \
     && php -m | grep -q mongodb
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
