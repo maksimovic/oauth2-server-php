@@ -37,7 +37,7 @@ jobs:
         image: couchbase/server:community-7.6.2
     strategy:
       matrix:
-        php: [ '8.1', '8.2', '8.3', '8.4', '8.5' ]
+        php: [ '8.1', '8.2', '8.3', '8.4', '8.5', '8.6' ]
     name: "PHP ${{ matrix.php }} Unit Test"
     env:
       MYSQL_HOST: mariadb
@@ -55,7 +55,8 @@ jobs:
       - name: Install composer dependencies
         run: |
           composer install --no-interaction
-          composer require mongodb/mongodb:'^1.20 || ^2.0' couchbase/couchbase:'~4.4.0' --no-interaction
+          composer require mongodb/mongodb:'^1.20 || ^2.0' --no-interaction
+          if php -m | grep -q couchbase; then composer require couchbase/couchbase:'~4.4.0' --no-interaction; fi
       - name: Setup Couchbase
         run: |
           echo "Waiting for Couchbase..."
